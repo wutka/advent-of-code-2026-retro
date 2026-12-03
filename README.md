@@ -156,7 +156,7 @@ only sort IDS by doing this:
 40    CONTINUE
 ```
 
-This way, the COUNTS(1) always has the count for ID 1, but the
+This way, COUNTS(1) always has the count for ID 1, but the
 IDS are ordered from most frequent to least. When initially doing the
 counts, I also counted how many IDS there are, so when I go to print
 the result for part 2, I get the last three non-zero IDS:
@@ -171,7 +171,7 @@ you are getting to around 1 million operations. The Quicksort algorithm
 is popular and easy to code, but may be a little more complicated in
 FORTRAN5 where recursion wasn't available. A binary heap is a good alternative
 that has similar performance and is easy to implement. I won't go into
-the details here, but look `BHPUSH` and `BHPOP` in `day1bh.f` to see it.
+the details here, but look at `BHPUSH` and `BHPOP` in `day1bh.f` to see it.
 You'll see that what I am putting on the heap is actually arrays of size 2,
 where the first element is the count for an ID and the second is the ID.
 The heap is coded to always return the lowest value (modern implementations
@@ -193,6 +193,9 @@ that I skip the counts that are 0):
 25    CONTINUE
 ```
 
+I want to point out here that FORTRAN subroutines can modify
+parameter values, `HLEN1` and `HLEN2` are incremented by `BHPUSH`.
+
 Then I loop, pulling three elements off each heap and multiplying them
 together:
 ```fortran
@@ -211,7 +214,7 @@ together:
 ## Day 2 - BASIC (`day2.bas`)
 Basic was my first programming language, so I thought it would be
 fun to try that for Day 2. If your first look at basic was 
-Visual Basic, you may not know that earlier BASIC programs had lines
+Visual Basic, you may not know that earlier BASIC programs had line
 numbers for every line. I found it refreshing to work again with
 BASIC this way, inserting lines just by adding a line with a number
 between the two I was inserting between (e.g. 145 to insert between 140
@@ -291,7 +294,7 @@ those grid problems, but this one was still doable. I store the grid as
 an array of strings. On the Cyber, this is particularly important. Because
 the Cyber has 60-bit words, and a 6-bit character set, it packs 10 characters
 into every word of memory. If I made a 141 by 141 array in Fortran with any
-character type, it would take up about 10 times as much memory as having an array of
+data type, it would take up about 10 times as much memory as having an array of
 141 character strings of length 141.
 
 I mentioned earlier that FORTRAN has some nice facilities for file reading.
