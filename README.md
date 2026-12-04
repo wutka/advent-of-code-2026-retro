@@ -410,6 +410,7 @@ concatenation of all the barcodes.
 Next we have the routine that tries all key lengths starting
 at 1:
 ```basic
+00180 LET L=LEN(L$)
 00190 FOR N=1 TO L
 00200 GOSUB 00310
 00210 IF Y=1 THEN 00230
@@ -433,17 +434,17 @@ find the length for the concatenation of all the codes:
 
 Finally, we have the routine that verifies whether a particular
 key length works. It iterates from 1 to `N` where `N` is the
-proposed key length. It takes the character in the string at
+proposed code length. It takes the character in the string at
 that position and assigns it to `C$`. Then, it loops through
 all the other characters in the string that need to match
 that position (`FOR J=I+N to L STEP N`). If neither the
-current place in the string is "?" nor `C$` are "?", if
-they do not match, then the key length fails and we immediately
+current place in the string nor `C$` are "?", and
+they do not match, then the code length fails and we immediately
 exit both loops. Otherwise, if `C$` is a "?" but the current
 place is not, that means that `C$` should take on the value
 at the current place and remain that way for the rest of
 the steps. If it encounters a non-? that isn't the same,
-then this key length won't work:
+then this code length won't work:
 ```basic
 00310 P=1
 00320 FOR I=1 TO N
@@ -474,12 +475,10 @@ the characters at the appropriate place in the big string.
       PROGRAM MAIN(DAY4TX,OUTPUT,TAPE5=DAY4TX,TAPE6=OUTPUT) 
       CHARACTER BARCODE*8, BIGCODE*20000
       INTEGER L, SUM, RPT, POS
-      INTEGER I, LINE
+      INTEGER I
       POS=0
-      LINE=0
 10    READ (5,20,END=100) BARCODE
 20    FORMAT(A8)
-      LINE=LINE+1
       L=TRIMLEN(BARCODE)
       BIGCODE(POS+1:POS+L)=BARCODE(1:L) 
       POS=POS+L
