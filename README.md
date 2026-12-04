@@ -386,3 +386,176 @@ Here's the rest:
       PRINT*, 'DAY3B=', NUMSQB
       END 
 ```
+
+## Day4 `day4.bas` and `day4.f`
+
+### `day4.bas` - Very Slow
+This one is doable in BASIC, but it hits the default time limit. I did
+`SETTL,200` and it was fine, I think it takes about 2.5 minutes
+to run. I have nested GOSUBs here, definitely getting into the
+spaghetti code arena. The first part is typical, reading the
+file, but I am also building up the `B$` variable that is the
+concatenation of all the barcodes. 
+```basic
+00100 S=0
+00110 B$=""
+00120 FILE #1="DAY4TX"
+00130 IF END #1 THEN 00250
+00140 INPUT #1,L$
+00150 B$=B$+L$
+00160 GOSUB 00180
+00170 GOTO 00130
+```
+
+Next we have the routine that tries all key lengths starting
+at 1:
+```basic
+00190 FOR N=1 TO L
+00200 GOSUB 00310
+00210 IF Y=1 THEN 00230
+00220 NEXT N
+00230 S=S+N
+00240 RETURN
+```
+
+When we finish reading the file, we jump down to 00250,
+which prints the result for the first part, closes the
+file, and then sets `L$=B$` and calls back to 00180 to
+find the length for the concatenation of all the codes:
+```basic
+00250 PRINT "DAY4A=",S
+00260 CLOSE #1
+00270 L$=B$
+00280 GOSUB 00180
+00290 PRINT "DAY4B=",N
+00300 GOTO 00430
+```
+
+Finally, we have the routine that verifies whether a particular
+key length works. It iterates from 1 to `N` where `N` is the
+proposed key length. It takes the character in the string at
+that position and assigns it to `C$`. Then, it loops through
+all the other characters in the string that need to match
+that position (`FOR J=I+N to L STEP N`). If neither the
+current place in the string is "?" nor `C$` are "?", if
+they do not match, then the key length fails and we immediately
+exit both loops. Otherwise, if `C$` is a "?" but the current
+place is not, that means that `C$` should take on the value
+at the current place and remain that way for the rest of
+the steps. If it encounters a non-? that isn't the same,
+then this key length won't work:
+```basic
+00310 P=1
+00320 FOR I=1 TO N
+00330 C$=L$(I:I)
+00340 FOR J=I+N TO L STEP N
+00350 IF L$(J:J) <> "?" AND C$ <> "?" AND L$(J:J) <> C$ THEN 00410
+00360 IF C$="?" AND L$(J:J)<>"?" THEN C$=L$(J:J)
+00370 NEXT J
+00380 NEXT I
+00390 Y=1
+00400 GOTO 00420
+00410 Y=0
+00420 RETURN
+00430 END
+```
+
+### `day4.ftn` - Much faster, better structure
+If I had to guess why the BASIC version is slow it is
+that it doesn't have any type declarations, so it probably
+has to do more type checking on-the-fly. Maybe its string
+handling is also slower. Besides the speedup, the FORTRAN
+version is preferable because I am able to structure the
+code with actual functions instead of those GOSUBs in BASIC.
+Otherwise, the logic is the same. Where in BASIC I kept appending
+the current line to the big `B$` string, in FORTRAN I just insert
+the characters at the appropriate place in the big string.
+```fortran
+      PROGRAM MAIN(DAY4TX,OUTPUT,TAPE5=DAY4TX,TAPE6=OUTPUT) 
+      CHARACTER BARCODE*8, BIGCODE*20000
+      INTEGER L, SUM, RPT, POS
+      INTEGER I, LINE
+      POS=0
+      LINE=0
+10    READ (5,20,END=100) BARCODE
+20    FORMAT(A8)
+      LINE=LINE+1
+      L=TRIMLEN(BARCODE)
+      BIGCODE(POS+1:POS+L)=BARCODE(1:L) 
+      POS=POS+L
+      RPT=CALCRPT(BARCODE,L)
+      SUM=SUM+RPT
+      GOTO 10
+100   PRINT*, 'DAY4A=', SUM
+      RPT=CALCRPT(BIGCODE,POS)
+110   PRINT*, 'DAY4B=', RPT
+      END 
+```
+
+CDC Fortran doesn't seem to have a library of string manipulation
+routines, so I wrote one to get the length of the string minus the
+spaces of padding that were added in reading:
+```fortran
+      FUNCTION TRIMLEN(STR)
+      CHARACTER STR*8
+      INTEGER I
+      TRIMLEN=8
+      DO 10 I=1,8
+        IF (STR(I:I) .EQ. ' ') THEN
+          TRIMLEN=I-1
+          GOTO 20
+        END IF
+10    CONTINUE
+20    RETURN
+      END 
+```
+
+To calculate the length of the part that can repeat, I just
+try each length from 1 to the string length until the `REPEATS`
+function returns true for one of them:
+```fortran
+      FUNCTION CALCRPT(CODE, CODELEN)
+      CHARACTER CODE*(*)
+      INTEGER CODELEN, RPT
+      LOGICAL REPEATS
+      CALCRPT=-1
+      DO 10 RPT=1,CODELEN
+        IF (REPEATS(CODE, CODELEN, RPT)) THEN
+          CALCRPT=RPT
+          GOTO 20
+        END IF
+10    CONTINUE
+20    RETURN
+      END 
+```
+
+Finally, the `REPEATS` function does what the BASIC one does.
+To test whether the first `RPTLEN` letters in the code can
+be repeated to generate the whole code, we loop through each
+of those letters. Then, for each letter, we look at the places
+that occur in multiples of `RPTLEN` away from that char. If
+the original char is a '?', we hold onto that until we see a
+non-? in any of the repeating positions, and when we do, we
+set `CH` to that character, and then verify that the remaining
+repeating positions have that same character.
+```fortran
+      LOGICAL FUNCTION REPEATS(CODE, CODELEN, RPTLEN)
+      CHARACTER CODE*(*), CH*1
+      INTEGER CODELEN, RPTLEN, I, J
+      REPEATS = .TRUE.
+      DO 20 I=1,RPTLEN
+        CH=CODE(I:I)
+        DO 10 J=I+RPTLEN,CODELEN,RPTLEN 
+          IF ((CODE(J:J) .NE. '?') .AND.
+     +        (CH .NE. '?') .AND. (CODE(J:J) .NE. CH)) THEN 
+            REPEATS = .FALSE. 
+            GOTO 30 
+          END IF
+          IF ((CODE(J:J) .NE. '?') .AND. (CH .EQ. '?')) THEN
+            CH = CODE(J:J)
+          END IF
+10      CONTINUE
+20    CONTINUE
+30    RETURN
+      END 
+```

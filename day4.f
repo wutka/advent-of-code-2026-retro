@@ -1,0 +1,66 @@
+      PROGRAM MAIN(DAY4TX,OUTPUT,TAPE5=DAY4TX,TAPE6=OUTPUT) 
+      CHARACTER BARCODE*8, BIGCODE*20000
+      INTEGER L, SUM, RPT, POS
+      INTEGER I, LINE
+      POS=0
+      LINE=0
+10    READ (5,20,END=100) BARCODE
+20    FORMAT(A8)
+      LINE=LINE+1
+      L=TRIMLEN(BARCODE)
+      BIGCODE(POS+1:POS+L)=BARCODE(1:L) 
+      POS=POS+L
+      RPT=CALCRPT(BARCODE,L)
+      SUM=SUM+RPT
+      GOTO 10
+100   PRINT*, 'DAY4A=', SUM
+      RPT=CALCRPT(BIGCODE,POS)
+110   PRINT*, 'DAY4B=', RPT
+      END 
+  
+      FUNCTION TRIMLEN(STR)
+      CHARACTER STR*8
+      INTEGER I
+      TRIMLEN=8
+      DO 10 I=1,8
+        IF (STR(I:I) .EQ. ' ') THEN
+          TRIMLEN=I-1
+          GOTO 20
+        END IF
+10    CONTINUE
+20    RETURN
+      END 
+  
+      FUNCTION CALCRPT(CODE, CODELEN)
+      CHARACTER CODE*(*)
+      INTEGER CODELEN, RPT
+      LOGICAL REPEATS
+      CALCRPT=-1
+      DO 10 RPT=1,CODELEN
+        IF (REPEATS(CODE, CODELEN, RPT)) THEN
+          CALCRPT=RPT
+          GOTO 20
+        END IF
+10    CONTINUE
+20    RETURN
+      END 
+  
+      LOGICAL FUNCTION REPEATS(CODE, CODELEN, RPTLEN)
+      CHARACTER CODE*(*), CH*1
+      INTEGER CODELEN, RPTLEN, I, J
+      REPEATS = .TRUE.
+      DO 20 I=1,RPTLEN
+        CH=CODE(I:I)
+        DO 10 J=I+RPTLEN,CODELEN,RPTLEN 
+          IF ((CODE(J:J) .NE. '?') .AND.
+     +        (CH .NE. '?') .AND. (CODE(J:J) .NE. CH)) THEN 
+            REPEATS = .FALSE. 
+            GOTO 30 
+          END IF
+          IF ((CODE(J:J) .NE. '?') .AND. (CH .EQ. '?')) THEN
+            CH = CODE(J:J)
+          END IF
+10      CONTINUE
+20    CONTINUE
+30    RETURN
+      END 
