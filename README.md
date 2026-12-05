@@ -558,3 +558,136 @@ repeating positions have that same character.
 30    RETURN
       END 
 ```
+
+# Day 5 `day5.f`
+I made one concession today, which is that rather than writing a
+parser for the test input, I translated it by hand into numeric
+inputs.
+
+To do the first part, I have three nested loops that try all the
+digits for each value. I use an array of boolean (logical) values
+to determine whether I have seen that number any more. For part 1,
+it only needs to be of size 1000, but for part 2 it is 10000.
+
+I have a function called `APPLY` that applies a particular operation
+to a value. Most of the operations are straightforward. Maybe the
+one unusual one is replacing a digit (`OP`=4). There's no need to do a string
+conversion, I just loop through the digits from right to left and
+do the replacement when necessary, building up a new value (`NEWVAL`).
+```fortran
+      INTEGER FUNCTION APPLY(D,OP,PARAM1,PARAM2)
+      INTEGER DISP,OP,PARAM1,PARAM2,NEWVAL,DIGITS,I,DIGIT,MULT,D
+      DISP=D
+      IF (OP .EQ. 1) THEN
+        APPLY=DISP*10+PARAM1
+      ELSE IF (OP .EQ. 2) THEN
+        APPLY=DISP*PARAM1
+      ELSE IF (OP .EQ. 3) THEN
+        APPLY=DISP/PARAM1
+      ELSE IF (OP .EQ. 4) THEN
+        NEWVAL=0
+        MULT=1
+10      DIGIT=MOD(DISP,10)
+        IF (DIGIT .EQ. PARAM1) THEN
+          DIGIT=PARAM2
+        END IF
+        NEWVAL=NEWVAL+DIGIT*MULT
+        IF (DISP .GE. 10) THEN
+          MULT=MULT*10
+          DISP=DISP/10
+          GOTO 10
+        END IF
+        APPLY=NEWVAL
+      ELSE IF (OP .EQ. 5) THEN
+        NEWVAL=0
+        MULT=1
+20      IF (DISP .GT. 0) THEN 
+          NEWVAL = NEWVAL + MOD(DISP, 8) * MULT
+          MULT=MULT*10
+          DISP=DISP/8
+          GOTO 20
+        END IF
+        APPLY=NEWVAL
+      ELSE IF (OP .EQ. 6) THEN
+        APPLY=DISP/10
+      END IF
+      RETURN
+      END 
+```
+
+With that function written, I just read in the button definitions from
+a file with nine lines, where each line has a number for the operation,
+the first argument (or 0 if it has no args) and the second argument
+(again 0 if not used). Then I have the nested loops, marking off
+the numbers I find. I also add the found numbers to a work queue
+that is used for part 2:
+```fortran
+      PROGRAM MAIN(DAY5TX,OUTPUT,TAPE5=DAY5TX,TAPE6=OUTPUT) 
+      INTEGER BTYPE(9), BPARAM1(9), BPARAM2(9)
+      INTEGER I, J, K, DISP, SUM, APPLY, DISPJ, DISPK
+      INTEGER QUEUE(10000),QIN,QOUT
+      LOGICAL USED(10000)
+      CHARACTER LINE*80
+  
+      READ (5,10) (BTYPE(I),BPARAM1(I),BPARAM2(I),I=1,9)
+10    FORMAT(I1,1X,I1,1X,I1)
+      QIN=1
+      DO 40 I=1, 9
+        DISP=0
+        DISP=APPLY(DISP, BTYPE(I), BPARAM1(I), BPARAM2(I))
+        IF (.NOT. USED(DISP+1)) THEN
+          SUM=SUM+DISP
+          USED(DISP+1) = .TRUE.
+          QUEUE(QIN)=DISP
+          QIN=QIN+1 
+        END IF
+        DO 30 J=1,9 
+          DISPJ=DISP
+          DISPJ=APPLY(DISPJ, BTYPE(J), BPARAM1(J), BPARAM2(J))
+          IF (.NOT. USED(DISPJ+1)) THEN 
+            SUM=SUM+DISPJ
+            USED(DISPJ+1) = .TRUE.
+            QUEUE(QIN)=DISPJ
+            QIN=QIN+1
+          END IF
+          DO 20 K=1,9
+            DISPK=DISPJ
+            DISPK=APPLY(DISPK, BTYPE(K), BPARAM1(K), BPARAM2(K))
+            IF (.NOT. USED(DISPK+1)) THEN
+              SUM=SUM+DISPK
+              USED(DISPK+1)=.TRUE.
+              QUEUE(QIN)=DISPK
+              QIN=QIN+1
+            END IF
+20        CONTINUE
+30      CONTINUE
+40    CONTINUE
+      PRINT*, 'DAY5A=',SUM
+```
+
+At this point, I have printed the result for the first part,
+and the `QUEUE` array has `QIN`-1 numbers, which are the ones already
+found. Now I start at the beginning of the queue, pull off that number,
+try each of the nine buttons on it, and if it generates a new number,
+I add it to the sum, and also append it to the queue. The `QOUT` variable
+tracks where I am in consuming the queue. Eventually, `QOUT` catches
+up with `QIN` and when they are equal, the queue is empty and we are done:
+```fortran
+      QOUT=1
+50    DISP=QUEUE(QOUT)
+      QOUT=QOUT+1
+      DO 60 I=1,9
+        DISPJ=APPLY(DISP, BTYPE(I), BPARAM1(I), BPARAM2(I)) 
+        IF (DISPJ .GE. 10000) GOTO 60
+        IF (.NOT. USED(DISPJ+1)) THEN
+          SUM=SUM+DISPJ
+          USED(DISPJ+1)=.TRUE.
+          QUEUE(QIN)= DISPJ
+          QIN=QIN+1 
+        END IF
+60    CONTINUE
+      IF (QOUT .LT. QIN) GOTO 50
+      PRINT*, 'DAY5B=',SUM
+      END 
+```
+
