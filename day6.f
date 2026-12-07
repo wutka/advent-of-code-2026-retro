@@ -1,0 +1,260 @@
+      PROGRAM MAIN(DAY6TX,OUTPUT,TAPE5=DAY6TX,TAPE6=OUTPUT) 
+      INTEGER CONNS(1700,4), EDGES(1700), POS, EDGE, NPTS
+      INTEGER L, LPOS, LSTART, TSTART, DEPTH, I, LINKED,CURR
+      INTEGER START, CURRL, CURRT
+      INTEGER X1,X2,X3,X2026,Y1,Y2,Y3,Y2026,XFINAL,YFINAL
+      INTEGER J, XDIFF, YDIFF, X, Y
+      CHARACTER LINE*80
+  
+      NPTS=0
+10    READ(5,20,END=40) LINE
+20    FORMAT(A80)
+      LPOS=1
+      NPTS=NPTS+1
+      CALL PARSINT(LINE,LPOS,POS,L)
+      LPOS=L+1
+      IF (POS .EQ. 2026) THEN 
+      POS=1681
+      END IF
+      DO 30 I=1,4
+        CALL PARSINT(LINE,LPOS,EDGE,L)
+        LPOS=L+1
+        IF (EDGE .EQ. 2026) THEN
+          EDGE=1681 
+        END IF
+        CALL ADDEDGE(CONNS, EDGES, POS, EDGE)
+        CALL ADDEDGE(CONNS, EDGES, EDGE, POS)
+30    CONTINUE
+      GOTO 10
+  
+40    DO 50 I=1,NPTS
+        IF (EDGES(I).EQ.2) THEN
+          START=I
+          GOTO 60
+        END IF
+50    CONTINUE
+60    CALL SETCONN(START,CONNS(START,1),1,CONNS)
+      CALL SETCONN(START,CONNS(START,2),2,CONNS)
+      DO 100 DEPTH=2,41
+        IF (DEPTH .EQ. 2) THEN
+          LSTART=CONNS(START,2)
+          TSTART=CONNS(START,1)
+        ELSE
+          CALL SETCONN(LSTART,MAX(CONNS(LSTART,2),
+     +      CONNS(LSTART,4)),2,CONNS)
+          CALL SETCONN(TSTART,MAX(CONNS(TSTART,1),
+     +      CONNS(TSTART,3)),1,CONNS)
+          LSTART=CONNS(LSTART,2)
+          CALL SETZERO(LSTART,4,CONNS)
+          TSTART=CONNS(TSTART,1)
+          CALL SETZERO(TSTART,3,CONNS)
+        END IF
+        CURRL=LSTART
+        DO 70 I=2,DEPTH-1
+          CALL LINK(CURRL,CONNS(CONNS(CURRL,3),1),CONNS,LINKED)
+          IF (LINKED .EQ. 0) THEN
+            PRINT*, 'LLINK FAILED AT I=',I
+          END IF
+          CURRL=LINKED
+70      CONTINUE
+        CURRT=TSTART
+        DO 80 I=2,DEPTH-1
+          CALL LINK(CONNS(CONNS(CURRT,4),2),CURRT,CONNS,LINKED)
+          IF (LINKED .EQ. 0) THEN
+            PRINT*, 'TLINK FAILED AT I=',I
+          END IF
+          CURRT=LINKED
+80      CONTINUE
+        CALL LINK(CURRL,CURRT,CONNS,LINKED)
+100   CONTINUE
+      CURR=START
+      DO 110 I=1,20 
+        CURR=CONNS(CURR,1)
+110   CONTINUE
+      DO 120 I=1,20 
+        CURR=CONNS(CURR,2)
+120   CONTINUE
+      PRINT*, 'DAY6A=',CURR
+      LSTART=START
+      DO 140 Y=1,41 
+        LCURR=LSTART
+        DO 130 X=1,41
+          IF (LCURR.EQ.1) THEN
+            X1=X
+            Y1=Y
+          ELSE IF (LCURR.EQ.2) THEN
+            X2=X
+            Y2=Y
+          ELSE IF (LCURR.EQ.3) THEN
+            X3=X
+            Y3=Y
+          ELSE IF (LCURR.EQ.1681) THEN
+            X2026=X 
+            Y2026=Y 
+          END IF
+          LCURR=CONNS(LCURR,1)
+130     CONTINUE
+        LSTART=CONNS(LSTART,2)
+140   CONTINUE
+      DO 160 I=1,2
+      XDIFF=X1+47
+      IF ((XDIFF-X2.EQ.29).AND.(XDIFF-X3.EQ.56)) THEN
+        XFINAL=XDIFF-X2026
+      ELSE
+        XDIFF=47-X1 
+        IF ((XDIFF+X2.EQ.29).AND.(XDIFF+X3.EQ.56)) THEN
+          XFINAL=XDIFF+X2026
+        END IF
+      END IF
+      YDIFF=Y1+30
+      IF ((YDIFF-Y2.EQ.59).AND.(YDIFF-Y3.EQ.35)) THEN
+        YFINAL=YDIFF-Y2026
+      ELSE
+        YDIFF=30-Y1 
+        IF ((YDIFF+Y2.EQ.59).AND.(YDIFF+Y3.EQ.35)) THEN
+          YFINAL=YDIFF+Y2026
+        END IF
+      END IF
+      IF (I .EQ. 1) THEN
+      CALL SWAP(X1,Y1)
+      CALL SWAP(X2,Y2)
+      CALL SWAP(X3,Y3)
+      CALL SWAP(X2026,Y2026)
+      END IF
+160   CONTINUE
+      PRINT*,'DAY6B=',XFINAL,',',YFINAL 
+      END 
+  
+      SUBROUTINE SWAP(X,Y)
+      INTEGER X, Y, TEMP
+      TEMP=X
+      X=Y 
+      Y=TEMP
+      RETURN
+      END 
+  
+      SUBROUTINE ROTATE(X,Y)
+      INTEGER X, Y, TEMP
+      TEMP=X
+      X=Y 
+      Y=42-TEMP
+      RETURN
+      END 
+  
+      SUBROUTINE SETCONN(FROM,TO,DIR,CONNS)
+      INTEGER FROM, TO, DIR, CONNS(1700,4), I, TEMP, BACKDIR
+      IF (CONNS(FROM,DIR) .NE. TO) THEN 
+        DO 10 I=1,4 
+          IF (CONNS(FROM,I).EQ.TO) THEN 
+            TEMP=CONNS(FROM,I)
+            CONNS(FROM,I)=CONNS(FROM,DIR)
+            CONNS(FROM,DIR)=TEMP
+            GOTO 20 
+          END IF
+10      CONTINUE
+20    END IF
+      BACKDIR=5-DIR 
+      IF (CONNS(TO,BACKDIR) .NE. FROM) THEN
+        DO 30 I=1,4 
+          IF (CONNS(TO,I).EQ.FROM) THEN 
+            TEMP=CONNS(TO,I)
+            CONNS(TO,I)=CONNS(TO,BACKDIR)
+            CONNS(TO,BACKDIR)=TEMP
+            GOTO 40 
+          END IF
+30      CONTINUE
+40    END IF
+      RETURN
+      END 
+  
+      SUBROUTINE SETZERO(POS,DIR,CONNS) 
+      INTEGER POS, DIR, CONNS(1700,4)
+      IF (CONNS(POS,1).EQ.0) THEN
+        CONNS(POS,1)=CONNS(POS,DIR)
+        CONNS(POS,DIR)=0
+      ELSE IF (CONNS(POS,2).EQ.0) THEN
+        CONNS(POS,2)=CONNS(POS,DIR)
+        CONNS(POS,DIR)=0
+      END IF
+      RETURN
+      END 
+  
+      SUBROUTINE LINK(POS, OTHER, CONNS, LINKED)
+      INTEGER POS, OTHER, CONNS(1700,4), LINKED
+      LINKED=0
+      IF (CONNS(POS,1) .NE. 0) THEN
+        IF (CONNS(OTHER,1) .EQ. CONNS(POS,1)) THEN
+          LINKED=CONNS(POS,1) 
+          GOTO 10
+        ELSE IF (CONNS(OTHER,2) .EQ. CONNS(POS, 1)) THEN
+          LINKED=CONNS(POS,1) 
+          GOTO 10
+        END IF
+      END IF
+      IF (CONNS(POS,2) .NE. 0) THEN
+        IF (CONNS(OTHER,1) .EQ. CONNS(POS,2)) THEN
+          LINKED=CONNS(POS,2) 
+          GOTO 10
+        ELSE IF (CONNS(OTHER,2) .EQ. CONNS(POS,2)) THEN
+          LINKED=CONNS(POS,2) 
+          GOTO 10
+        END IF
+      END IF
+      PRINT*, 'NO LINK FOR ',POS,' ',OTHER
+      PRINT*, POS, ' HAS ',CONNS(POS,1),' ',CONNS(POS,2),' ',
+     +CONNS(POS,3),' ',CONNS(POS,4)
+      PRINT*, OTHER, ' HAS ',CONNS(OTHER,1),' ',CONNS(OTHER,2),' ',
+     +CONNS(OTHER,3),' ',CONNS(OTHER,4) 
+      GOTO 20
+10    CALL SETCONN(POS, LINKED, 1, CONNS)
+      CALL SETCONN(OTHER, LINKED, 2, CONNS)
+20    RETURN
+      END 
+  
+      SUBROUTINE ADDEDGE(CONNS, EDGES, FROM, EDGE)
+      INTEGER CONNS(1700,4), EDGES(1700), FROM, EDGE
+      LOGICAL FOUND 
+      FOUND=.FALSE. 
+      IF ((FROM .EQ. 0) .OR. (EDGE .EQ. 0)) GOTO 20
+      DO 10 I=1, EDGES(FROM)
+        IF (CONNS(FROM,I) .EQ. EDGE) THEN
+          FOUND=.TRUE.
+          GOTO 20
+        END IF
+10    CONTINUE
+      IF (.NOT. FOUND) THEN
+        EDGES(FROM)=EDGES(FROM)+1
+        CONNS(FROM,EDGES(FROM))=EDGE
+      END IF
+20    RETURN
+      END 
+  
+      INTEGER FUNCTION STRINT(STR)
+      INTEGER I, VAL
+      CHARACTER STR*(*)
+      VAL=0
+      DO 10 I=1,LEN(STR)
+        VAL=10*VAL+ICHAR(STR(I:I))-ICHAR('0')
+10    CONTINUE
+      STRINT=VAL
+      RETURN
+      END 
+  
+      SUBROUTINE PARSINT(LINE,LPOS,VAL,NEXT)
+      CHARACTER*80 LINE
+      INTEGER LPOS,VAL,NEXT,STRINT
+      NEXT=LPOS
+      VAL=0
+  
+      IF (LINE(LPOS:LPOS) .EQ. ' ') GOTO 20
+10    IF (LINE(NEXT:NEXT) .EQ. ' ') GOTO 20
+      IF ((LINE(NEXT:NEXT) .GE. '0') .AND.
+     +    (LINE(NEXT:NEXT) .LE. '9')) THEN
+        NEXT=NEXT+1 
+        GOTO 10
+      END IF
+20    IF (NEXT .GT. LPOS) THEN
+        VAL=STRINT(LINE(LPOS:NEXT-1))
+      END IF
+      RETURN
+      END 
